@@ -7,10 +7,10 @@ peds <- ibdrel::ibdrel_unilineal$peds
 annotation <- sapply(peds, annotatePedigree)
 
  # Change seed
-seeds <- 1000:(length(peds)-1+1000)
+#seeds <- 1000:(length(peds)-1+1000)
 
-sims_0 <- ibdSimulations(peds, N = 100, seed = NULL, keep = "nonzero", cutoff = 0)
-sims_7 <- ibdSimulations(peds, N = 100, seed = NULL, keep = "nonzero", cutoff = 7)
+sims_0 <- ibdSimulations(peds, N = 250, seed = NULL, keep = "nonzero", cutoff = 0)
+sims_7 <- ibdSimulations(peds, N = 250, seed = NULL, keep = "nonzero", cutoff = 7)
 
 
 # Note: Seeds contained i sims/segment objects
