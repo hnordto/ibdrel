@@ -52,6 +52,16 @@ degree_to_l = function(degree, full = T) {
 
 }
 
+convertSex <- function(string, from = "parental") {
+  if (from == "parental") {
+    chartr("pm", "mf", string)
+  } else if (from == "sex") {
+    chartr("mf", "pm", string)
+  } else {
+    stop()
+  }
+}
+
 #'
 #' @export
 identify_path_lengths = function(min_path_degree = 0,
@@ -72,9 +82,9 @@ identify_path_lengths = function(min_path_degree = 0,
 #'
 #' @export
 listRelationships = function(l_df,
-                              ignoreSex = F,
-                              ignoreSymmetries = F,
-                              full = T) {
+                             ignoreSex = F,
+                             ignoreSymmetries = F,
+                             full = T) {
   rels = data.frame(type = character(),
                     degree = integer(),
                     removal = integer(),
@@ -219,7 +229,7 @@ defineSexPath = function(nSteps, half) {
 }
 
 sexCombinations = function(sexPathLength, ordered = T) {
-  sexes = c("p", "m")
+  sexes = c("m", "f")
   combinations = expand.grid(rep(list(sexes), sexPathLength))
   combinations = apply(combinations, 1, paste, collapse = "")
   if (isFALSE(ordered)) {
@@ -294,7 +304,7 @@ getPath = function(pedigree, ids = NULL) {
 }
 
 sexstr_to_int = function(sexstr) {
-  sexes = list("p" = 1, "m" = 2)
+  sexes = list("m" = 1, "f" = 2)
 
   return (sexes[sexstr][[1]])
 
@@ -321,6 +331,13 @@ getSwpSexPath = function(ped, sexPath) {
   }
 
   return (swpIds)
+
+}
+
+getSexVerbal <- function(ped) {
+  sex = pedtools::getSex(ped, ids = specifyIndividuals(ped))
+
+  return (paste(sexInt2Chr[sex], collapse=""))
 
 }
 
@@ -381,7 +398,7 @@ constructPedigrees = function(pedigrees_df) {
 }
 
 #' @export
-annotatePedigree = function(ped, ids = NULL, ignoreSex = FALSE) {
+annotatePedigree = function(ped, ids = NULL, ignoreSex = FALSE, includeInds = FALSE, plotFormat = FALSE) {
   if (is.null(ids)) {
     ids = specifyIndividuals(ped)
   }
@@ -397,25 +414,45 @@ annotatePedigree = function(ped, ids = NULL, ignoreSex = FALSE) {
     removal = rel$removal
     ng = if (removal > 1) removal - 1 else 0
 
-    switch(type,
-           lineal = {
-             annot = paste0(if(degree > 2) paste0("G(",degree-2,")"), if(degree > 1) "G",  "P")
-           },
-           sibling = {
-             annot = if(half) "hS" else "S"
-           },
-           avuncular = {
-             annot = paste0(if(half) "h", if(ng > 0) paste0("G(",ng,")"), "A")
-           },
-           cousin = {
-             cousDeg = min(length(rel$v1),length(rel$v2))-1
-             annot = paste0(if(half) "h",cousDeg,"C", if(removal > 0) paste0(removal,"R"))
-           }
-    )
+    if (isTRUE(plotFormat)) {
+      switch(type,
+             lineal = {
+               annot = paste0(if(degree > 3) paste0("G^",degree-2,"*G") else if(degree == 3) "GG" else if(degree == 2) "G",  "P")
+             },
+             sibling = {
+               annot = if(half) "hS" else "S"
+             },
+             avuncular = {
+               annot = paste0(if(half) "h", if(ng > 1) paste0("G^",ng, "*") else if (ng == 1) "G", "A")
+             },
+             cousin = {
+               cousDeg = min(length(rel$v1),length(rel$v2))-1
+               annot = paste0(if(half) "h",cousDeg,"*C", if(removal > 0) paste0(removal,"R"))
+             }
+      )
+    } else {
+      switch(type,
+             lineal = {
+               annot = paste0(if(degree > 3) paste0("G",degree-2,"G") else if(degree == 3) "GG" else if(degree == 2) "G",  "P")
+             },
+             sibling = {
+               annot = if(half) "hS" else "S"
+             },
+             avuncular = {
+               annot = paste0(if(half) "h", if(ng > 1) paste0("G",ng) else if (ng == 1) "G", "A")
+             },
+             cousin = {
+               cousDeg = min(length(rel$v1),length(rel$v2))-1
+               annot = paste0(if(half) "h",cousDeg,"C", if(removal > 0) paste0(removal,"R"))
+             }
+      )
+    }
+
+
 
     if (isFALSE(ignoreSex)) {
 
-      sexpath = rel$sexPath
+      sexpath = convertSex(rel$sexPath)
 
       sexpath.annot <- condenseSexpath(sexpath)
 
@@ -429,6 +466,10 @@ annotatePedigree = function(ped, ids = NULL, ignoreSex = FALSE) {
 
     } else {
       annotation = annot
+    }
+
+    if (isTRUE(includeInds)) {
+      annotation = paste0(annotation, "-", getSexVerbal(ped))
     }
 
 
@@ -448,10 +489,12 @@ condenseSexpath <- function(sexpath) {
   }
 }
 
-#' @export
-pedsMetadata = function(pedlist) {
+sexInt2Chr <- c("m", "f")
 
-  names(pedlist) = sapply(pedlist, annotatePedigree)
+#' @export
+pedsMetadata = function(pedlist, includeInds = FALSE) {
+
+  names(pedlist) = sapply(pedlist, annotatePedigree, includeInds = includeInds)
 
 
   metadata = data.frame(rel = names(pedlist))
@@ -464,16 +507,24 @@ pedsMetadata = function(pedlist) {
   metadata$kappa1 = sapply(pedlist, pedKappa, 2)
   metadata$kappa2 = sapply(pedlist, pedKappa, 3)
   metadata$kap = paste0(metadata$kappa0, "-", metadata$kappa1, "-",
-                          metadata$kappa2)
+                        metadata$kappa2)
 
   metadata$kin = sapply(pedlist, pedKinship)
 
-  equivalence.classes = groupEquivalence(pedlist)
+  equivalence.classes = groupEquivalence(pedlist, names(pedlist))
 
   metadata = merge(metadata, equivalence.classes,
                    by = "rel", all.x = TRUE, all.y = FALSE)
 
   metadata$sexconfig <- sapply(metadata$sex.eqclass, sexConfig)
+
+
+  metadata$sexInds <- sapply(pedlist, sexOfInd)
+
+  if (includeInds == TRUE) {
+    metadata$sex.eqclass <- metadata$rel
+    metadata$rel.eqclass <- paste0(metadata$rel.eqclass, "-", metadata$sexInds)
+  }
 
 
   return(metadata)
@@ -516,6 +567,15 @@ pedType = function(ped) {
   type
 }
 
+sexOfInd <- function(ped) {
+  ids = specifyIndividuals(ped)
+
+  sexInt = pedtools::getSex(ped, ids)
+
+  paste(sexInt2Chr[sexInt], collapse = "")
+
+}
+
 
 equivalenceRep.dep <- function(degree, half) {
 
@@ -548,9 +608,7 @@ equivalenceAnnot <- function(degree, half) {
 
 # Should do the following things: Give Eqclass sex code, eqclass detailed code, sex-aware representative, sex-averaged representative
 #' @export
-groupEquivalence = function(pedlist) {
-  annotation = sapply(pedlist, annotatePedigree)
-  names(pedlist) <- annotation
+groupEquivalence = function(pedlist, annotation) {
 
   for (i in seq_along(pedlist)) {
     ped = pedlist[[i]]
@@ -669,12 +727,14 @@ is_number <- function(x) grepl("^[0-9]+$", x)
 #' @export
 classTranslator <- function(class, resolution) {
 
-  dictionary <- list("m" = "maternal",
-                     "p" = "paternal")
+  dictionary <- list("m" = "male",
+                     "f" = "female")
 
   if (is.na(class)) {
     class = "distant"
   }
+
+  class <- gsub("[*^]", "", class)
 
   if (resolution == "sex.eqclass" || resolution == "rel.eqclass") {
 
@@ -707,17 +767,17 @@ classTranslator <- function(class, resolution) {
         #rem <- numtimes(as.numeric(rel.split[3]))
 
         if (rem == 0 || is.na(rem)) {
-          rel.write <- paste0(half.write, cousDeg, " cousins")
+          rel.write <- paste0(half.write, cousDeg, " cousin")
 
         } else {
-          rel.write <- paste0(half.write, cousDeg, " cousins ", rem, "R")
+          rel.write <- paste0(half.write, cousDeg, " cousin ", rem, "R")
         }
 
 
       } else if (rel.split[1] == "G" || rel.split[1] == "A" || rel.split[1] == "P") {
 
-        if (grepl("\\(\\d+\\)", rel)) {
-          rem <- gsub(".*\\((\\d+)\\).*", "\\1", rel)
+        if (grepl("\\D+", rel)) {
+          rem <- as.integer(gsub("\\D+", "", rel))
         } else {
           rem <- NA
         }
@@ -725,15 +785,15 @@ classTranslator <- function(class, resolution) {
         if (!is.na(rem)) {
           if(rem > 1) {
 
-            if (length(rel.split) > 5 & rel.split[6] == "P") {
-              rel.write <- paste0("G<sup>", rem, "</sup> grandparent")
+            if(length(rel.split) > 3 & rel.split[4] == "P") {
+              rel.write <- paste0("G<sup>", rem, "</sup>-grandparent")
             } else {
-              rel.write <- paste0(half.write, "G<sup>", rem, "</sup> avuncular")
+              rel.write <- paste0(half.write, "G<sup>", rem, "</sup>-avuncular")
             }
 
           } else {
 
-            if (length(rel.split) > 5 & rel.split[6] == "P") {
+            if (length(rel.split) == 3 & rel.split[4] == "P") {
               rel.write <- "G grandparent"
             } else {
               rel.write <- paste0(half.write, "G avuncular")
@@ -750,6 +810,10 @@ classTranslator <- function(class, resolution) {
             rel.write <- "Grandparent"
           } else if (rel.split[1] == "A") {
             rel.write <- paste(half.write, "Avuncular")
+          } else if (rel.split[1] == "G" & rel.split[2] == "G" & rel.split[3] == "P") {
+            rel.write <- "G-grandparent"
+          } else if (rel.split[1] == "G" & rel.split[2] == "A") {
+            rel.write <- paste(half.write, "G-avuncular")
           }
         }
 
@@ -757,18 +821,6 @@ classTranslator <- function(class, resolution) {
 
         rel.write <- paste(half.write, "Sibling")
 
-      } else if (rel.split[1] == "L") {
-        linDeg <- as.integer(strsplit(rel, "L")[[1]][2])
-
-        if (linDeg > 3) {
-          rel.write <- paste0("G<sup>", linDeg-2, "</sup> grandparent")
-        } else if(linDeg == 3) {
-          rel.write <- paste0("G ", "grandparent")
-        } else if (linDeg == 2) {
-          rel.write <- paste0("Grandparent")
-        } else {
-          rel.write <- paste0("Parent")
-        }
       }
 
       if (!(is.na(class.split.sex))) {
