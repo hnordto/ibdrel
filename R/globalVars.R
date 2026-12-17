@@ -8,7 +8,7 @@ BULTIN.MODELS <- c("ibdrel-unilineal")
 
 #'
 #'@export
-VALID.FEATURES <- c("count", "total", "longest", "shortest", "length")
+VALID.FEATURES <- c("count", "total", "longest", "length")
 
 #'
 #'@export

@@ -1,7 +1,8 @@
 #'
 #' @export
 predict.ibdrelModel <- function(object, newdata,
-                    metadata = NULL, normalize = TRUE, sort = TRUE, collapseDistant = TRUE) {
+                    metadata = NULL, normalize = TRUE, sort = TRUE, collapseDistant = TRUE,
+                    inputType = "segments") {
 
   # Pre-loaded metadata speeds up prediction
 
@@ -10,16 +11,18 @@ predict.ibdrelModel <- function(object, newdata,
 
   # Recognize input type: Vector/unnamed list (segments), named list (summaries)
 
-  if(!is.null(names(get_inner_element(newdata)))) {
+  if(inputType == "summaries") {
+    if(!is.null(names(get_inner_element(newdata)))) {
 
-    if(!all(names(get_inner_element(newdata)) %in% object$features)) {
-      stop("Input summaries do not match model features.")
+      if(!all(names(get_inner_element(newdata)) %in% object$features)) {
+        stop("Input summaries do not match model features.")
+      }
+
+      pred = lapply(newdata, function(obs) {
+        classify(obs, pdfuns = pdfs, cutoff = cutoff, sort = sort, obsType = "summaries")
+      })
+
     }
-
-    pred = lapply(newdata, function(obs) {
-      classify(obs, pdfuns = pdfs, cutoff = cutoff, sort = sort, obsType = "summaries")
-    })
-
   } else {
     allobs = get_inner_element(newdata)
 
@@ -32,7 +35,12 @@ predict.ibdrelModel <- function(object, newdata,
     })
   }
 
+
   pred = do.call(rbind, pred)
+
+  if (is.null(pred)) {
+    return (NULL)
+  }
 
   if (is.null(metadata)) {
     metadata = pedsMetadata(object$peds)
@@ -91,3 +99,4 @@ get_inner_element <- function(x) {
     return(unlist(lapply(x, get_inner_element), recursive = FALSE))
   }
 }
+

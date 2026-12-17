@@ -164,8 +164,6 @@ equivalenceRep <- function(equivalence.class, ignoreSex = FALSE) {
 
     ped <- pedtools::linearPed(d)
 
-    annot <- annotatePedigree(ped,)
-
   }
 
   path = getPath(ped, ids = specifyIndividuals(ped))

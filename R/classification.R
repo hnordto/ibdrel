@@ -51,8 +51,6 @@ preparePdfs = function(lengthData, featureSel = c("count", "total"), cutoff = 0,
     length = if ("length" %in% featureSel) unlist(lengthData, use.names = FALSE) |>
       density(from = 0, bw = bw) |> approxfun(rule = 2) else NULL,
     longest = if ("longest" %in% featureSel) longestPdf = vapply(lengthData, safe_max, FUN.VALUE = 1) |>
-      density(from = 0, bw = bw) |> approxfun(rule = 2) else NULL,
-    shortest = if ("shortest" %in% featureSel) vapply(lengthData, safe_min, FUN.VALUE = 1) |>
       density(from = 0, bw = bw) |> approxfun(rule = 2) else NULL
   )
 
@@ -85,9 +83,6 @@ classProb = function(obs, pdfs, obsType = "segments", log = T) {
       probs = c(probs, pdfs$longest(safe_max(obs)))
     }
 
-    if ("shortest" %in% var.names) {
-      probs = c(probs, pdfs$shortest(safe_min(obs)))
-    }
   } else if (obsType == "summaries") {
     if ("count" %in% var.names) {
       probs = c(probs, pdfs$count(obs$count))
@@ -99,10 +94,6 @@ classProb = function(obs, pdfs, obsType = "segments", log = T) {
 
     if ("longest" %in% var.names) {
       probs = c(probs, pdfs$longest(obs$max))
-    }
-
-    if ("shortest" %in% var.names) {
-      probs = c(probs, pdfs$shortest(obs$min))
     }
   } else {
     stop("Invalid obsType. Must be either 'segments' (default) or 'summaries'.")
@@ -149,13 +140,11 @@ classify = function(obs, pdfuns, obsType = "segments", cutoff = 0, sort = TRUE) 
 
 
 
-
-
   if(isTRUE(sort)) {
-    sort(logprobs, decreasing = T)
-  } else {
-    logprobs
+    logprobs <- sort(logprobs, decreasing = T)
   }
+
+  if(all(logprobs == "-Inf")) return (NULL) else return(logprobs)
 }
 
 #'
@@ -252,12 +241,12 @@ trueClasses <- function(testsegments,
       as.character()
 
     if (isTRUE(collapseDistant)) {
-      degree = metadata |>
+      deg = metadata |>
         dplyr::filter(rel == names(testsegments)[i]) |>
-        dplyr::select(degree) |>
+        dplyr::select(deg) |>
         as.integer()
-      if (degree > 7) {
-        true = "distant"
+      if (deg > 7) {
+        true = "Distant"
       }
     }
 
