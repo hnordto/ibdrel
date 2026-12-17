@@ -121,7 +121,7 @@ classBoxServer = function(id, data) {
 
     peds <- reactive({ # Peds in selected class
       metadata <- data[["metadata"]]
-      peds_all <- data[["peds"]]
+      peds_all <- data[["peds_all"]]
       selected <- subset(metadata, class == data[["selectedClass"]])$rel
       peds_all[selected]
     })
@@ -282,42 +282,17 @@ relationshipTable <- function(data, selected.class) {
 
 jointDistPlot <- function(data, resolution, selected.class) {
 
-  segments = data[["ct"]][[resolution]][[selected.class]]
-
-  count = segments[["count"]]
-  total = segments[["total"]]
-
+  segments = data[["ct"]][[resolution]]
   obs = data[["obs"]]
 
-  if (!identical(obs, numeric(0))) {
-    obs.features = ibdrel::obsToFeatures(obs, data[["cutoff"]], c("count", "total"), data[["isFeatures"]])
+  if (!is.null(obs)) {
+    obs.features = obsToFeatures(obs, data[["cutoff"]], c("count", "total"), data[["isFeatures"]])
+    obs.features <- obs.features$obs
   } else {
     obs.features = NULL
   }
-  df = data.frame(count, total)
 
-  p <- ggplot2::ggplot(data = df, mapping = aes(x = count, y = total)) +
-    geom_jitter(alpha = .5) +
-    stat_ellipse(type = "norm", alpha = .75,
-                 level = data[["outlierThreshold"]]) + # Chisq when type = "norm"
-    labs(x = "Number of segments",
-         y = "Total IBD segment length (cM)") +
-    theme_bw()
-
-  if (!is.null(obs.features)) {
-    count.obs = obs.features$obs[["count"]]
-    total.obs = obs.features$obs[["total"]]
-
-    df.obs = data.frame(count = count.obs, total = total.obs)
-
-    p <- p +
-      geom_point(data = df.obs, mapping = aes(x = count, y = total),
-                  shape = 4, stroke = 2, size = 4, colour = "red2")
-  }
-
-  #p <- ggExtra::ggMarginal(p, type = "density")
-
-  return (p)
+  plotSegments(segments, selected.class, obs = obs.features, cutoff = data[["cutoff"]], preExt = T)
 
 }
 
