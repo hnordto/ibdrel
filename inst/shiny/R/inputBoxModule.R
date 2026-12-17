@@ -231,6 +231,7 @@ inputBoxServer = function(id, data) {
       data[["metadata"]] = model$metadata
       data[["ct"]] = extractCountTotal(model, featureSel = c("count", "total"), collapseDistant = data[["distant"]])
 
+      data[["peds_all"]] = ibdrel_unilineal$peds.all
      # if (input_type == "segments") {
         #features <- lapply(names(data[["segments"]]), function(nm) {
         #  x <- data[["segments"]][[nm]]
@@ -337,11 +338,13 @@ inputBoxServer = function(id, data) {
 
         req(all(!sapply(obs, is.null)))
         req(all(!is.na(obs)))
+        req(!anyNA(obs,recursive = T))
 
         data[["obs"]] <- obs
 
 
-        likelihoods = predict(data$model, newdata = obs, metadata = metadata, sort = FALSE, collapseDistant = data[["distant"]])
+        likelihoods = predict(data$model, newdata = obs, metadata = metadata, sort = FALSE, collapseDistant = data[["distant"]],
+                              inputType = "summaries")
 
         #data[["likelihoods"]] = lapply(data[["pdfs"]], function(x) {
         #  classify(data[["obs"]], x, obsType = input_type, cutoff = cutoff, sort = FALSE) #!!!
@@ -498,7 +501,7 @@ inputBoxServer = function(id, data) {
     observeEvent(data[["inputType"]], {
       data_input(NULL)
       data[["obs"]] <- NULL
-      print(data_input())
+      data[["likelihoods"]] <- NULL
     })
 
 
@@ -528,6 +531,7 @@ inputBoxServer = function(id, data) {
     observeEvent(input$save_input_summaries, {
       inputs <- list(count = input$inputCount, total = input$inputTotal)
       data_input(inputs)
+
       removeModal()
     }, ignoreInit = TRUE)
     output$summaries_ui <- renderUI({
@@ -609,20 +613,9 @@ feature_specs <- list(
     min = 0,
     step = 0.1
   ),
-  median = list(
-    label = "Median segment length (cM)",
-    value = NA,
-    min = 0,
-    step = 0.1
-  ),
+
   longest = list(
     label = "Longest segment length (cM)",
-    value = NA,
-    min = 0,
-    step = 0.1
-  ),
-  shortest = list(
-    label = "Shortest segment length (cM)",
     value = NA,
     min = 0,
     step = 0.1

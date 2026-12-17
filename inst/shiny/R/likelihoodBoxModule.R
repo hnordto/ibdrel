@@ -101,7 +101,6 @@ likelihoodBoxServer = function(id, data) {
         tab <- table_data()
         class_codes <- tab$class_codes
         selected_class <- class_codes[idx]
-        print(selected_class)
         data[["selectedClass"]] <- selected_class
       }
     })
