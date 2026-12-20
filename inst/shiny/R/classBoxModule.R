@@ -101,18 +101,6 @@ classBoxServer = function(id, data) {
   moduleServer(id, function(input, output, session) {
 
 
-    #observe({
-    #  updateSelectInput(session, "selectPedigree",
-    #                    choices = subset(data[["metadata"]], class == input$selectClass)[["rel"]])
-    #})
-
-    observe({
-      req(data[["selectedClass"]])
-      #peds = subset(data[["metadata"]], class == data[["selectedClass"]])[["rel"]]
-      #updatePickerInput(session, "selectPedigree", choices = peds)
-
-    })
-
     observeEvent(data[["selectedTab"]], {
       data[["selectedClass"]] = NULL
     })
@@ -122,8 +110,19 @@ classBoxServer = function(id, data) {
     peds <- reactive({ # Peds in selected class
       metadata <- data[["metadata"]]
       peds_all <- data[["peds_all"]]
-      selected <- subset(metadata, class == data[["selectedClass"]])$rel
-      peds_all[selected]
+
+      if (data[["selectedClass"]] == "distant") {
+        isDistant = TRUE
+      } else {
+        isDistant = FALSE
+        selected <- subset(metadata, class == data[["selectedClass"]])$rel
+      }
+      if (isTRUE(isDistant)) {
+        data[["peds_distant"]]
+      } else {
+        peds_all[selected]
+      }
+
     })
 
     output$classSummary <- renderUI({

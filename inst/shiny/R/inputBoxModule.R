@@ -36,6 +36,9 @@ helpWidget = function(id) {
 
 peds = ibdrel::ibdrel_unilineal$peds
 annotation <- sapply(peds, annotatePedigree)
+
+peds.distant <- Filter(function(x) ibdrel:::pedDegree(x) > 7, peds)
+
 #annotation.readable <- sapply(annotation, classTranslator, "sex.eqclass")
 #names(annotation) <- annotation.readable
 #names(peds) <- annotation
@@ -232,6 +235,7 @@ inputBoxServer = function(id, data) {
       data[["ct"]] = extractCountTotal(model, featureSel = c("count", "total"), collapseDistant = data[["distant"]])
 
       data[["peds_all"]] = ibdrel_unilineal$peds.all
+      data[["peds_distant"]] = peds.distant
      # if (input_type == "segments") {
         #features <- lapply(names(data[["segments"]]), function(nm) {
         #  x <- data[["segments"]][[nm]]
@@ -502,6 +506,7 @@ inputBoxServer = function(id, data) {
       data_input(NULL)
       data[["obs"]] <- NULL
       data[["likelihoods"]] <- NULL
+      data[["selectedClass"]] <- NULL
     })
 
 
