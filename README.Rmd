@@ -18,7 +18,7 @@ knitr::opts_chunk$set(
 <!-- badges: start -->
 <!-- badges: end -->
 
-**ibdrel** is an R package and a Shiny application for estimating and ranking pairwise genetic relationships from genomic segments shared *identical by descent* (IBD).
+**IBDrel** is an R package and a Shiny application for predicting pairwise genetic relationships from genomic segments shared *identical by descent* (IBD).
 
 The IBDrel Shiny application is available online: [https://hnordto.shinyapps.io/IBDrel/]( https://hnordto.shinyapps.io/IBDrel/)
 
@@ -40,19 +40,20 @@ ibdrel::launchApp()
 ```
 
 
-## Example 1: Maternal first cousin sharing
+## Example 1: Maternal second cousin sharing
 
 ```{r}
-# IBD segments for a pair of maternal first cousins
-segments <- c(2.78, 29.26, 17.81, 34.04, 21.2, 12.77, 48.65, 3.25, 7.35, 26.21, 9.25, 11.35, 21.61, 4.15, 54.81, 9.21, 7.89, 32.78, 19.91, 20.06, 3.09, 15.62, 17.24, 4.81, 18.92, 5.53, 27.65, 7.4, 19.87, 12.79, 48.18, 47.54, 91.65, 29.58, 22.31, 4.67, 7.34, 23.53, 11.88, 35.28, 12.96, 13.99, 40.5, 10.79, 10.02, 58.74)
+# IBD segments for a pair of maternal second cousins
+segments <- c(24.48, 13.86, 8.99, 14.21, 8.13, 1.77, 0.09, 1.84, 8.07, 14.7, 22.46, 2.9, 18.73, 7.09, 11.65)
 ```
 
 ```{r}
 library(ibdrel)
 
-# Fit an IBDrel model
+# Fit the default IBDrel model
 model = fitModel(cutoff = 7)
 
+# Predict
 pred = predict(model, segments)
 ```
 
@@ -60,7 +61,7 @@ pred = predict(model, segments)
 pred
 ```
 
-```{r}
+```{r fig.height=6, fig.width=7, out.width = "75%"}
 plotPred(pred, "rel.eqclass")
 ```
 
