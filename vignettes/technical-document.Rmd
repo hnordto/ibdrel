@@ -16,7 +16,7 @@ knitr::opts_chunk$set(
 
 ## Introduction
 
-`ibdrel` performs probabilistic classification of pairwise genetic relationships based on *identity-by-descent (IBD)* sharing. The software does so by fitting a model to simulated IBD sharing data for a range of relationship classes. For an input IBD sharing (observation), `ibdrel` estimates likelihoods for all relationship classes included in the model. These are values quantifying how likely each relationship class is given the observation. 
+`ibdrel` performs probabilistic classification of pairwise genetic relationships based on *identity-by-descent (IBD)* sharing. The software does so by fitting a model to simulated IBD sharing data for a range of relationships. For an input IBD sharing (observation), `ibdrel` estimates likelihoods for all pedigrees included in the model. These values estimate how likely each pedigree is given the observation. 
 
 
 ## Data
