@@ -1,7 +1,7 @@
 #'
 #' @export
 predict.ibdrelModel <- function(object, newdata,
-                    metadata = NULL, normalize = TRUE, sort = TRUE, collapseDistant = TRUE,
+                    metadata = NULL, normalize = TRUE, sort = FALSE, collapseDistant = TRUE,
                     inputType = "segments") {
 
   # Pre-loaded metadata speeds up prediction
@@ -56,10 +56,7 @@ predict.ibdrelModel <- function(object, newdata,
     })
     names(pred) <- RESOLUTIONS
   } else {
-    pred <- lapply(RESOLUTIONS, function(x) {
-      aggregateLogs(pred, metadata, x, collapseDistant)
-    })
-    names(pred) <- RESOLUTIONS
+    pred = list(sex.eqclass = pred)
   }
 
   return (pred)
