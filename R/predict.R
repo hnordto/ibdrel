@@ -1,33 +1,91 @@
 #'
-#'@export
-predict <- function(observed, model,
-                    normalize = TRUE, sort = TRUE) {
+#' @export
+predict.ibdrelModel <- function(object, newdata,
+                    metadata = NULL, normalize = TRUE, sort = FALSE, collapseDistant = TRUE,
+                    inputType = "segments") {
 
-  pdfs = model$pdfs
+  # Pre-loaded metadata speeds up prediction
 
-  obs = get_inner_element(observed)
+  pdfs = object$pdfs
+  cutoff = object$cutoff
 
-  if (length(obs) > 1 && isTRUE(sort)) {
-    stop("Cannot sort multiple observations, as ranks may differ. Set sort = FALSE.")
+  # Recognize input type: Vector/unnamed list (segments), named list (summaries)
+
+  if(inputType == "summaries") {
+    if(!is.null(names(get_inner_element(newdata)))) {
+
+      if(!all(names(get_inner_element(newdata)) %in% object$features)) {
+        stop("Input summaries do not match model features.")
+      }
+
+      pred = lapply(newdata, function(obs) {
+        classify(obs, pdfuns = pdfs, cutoff = cutoff, sort = sort, obsType = "summaries")
+      })
+
+    }
+  } else {
+    allobs = get_inner_element(newdata)
+
+    if (length(allobs) > 1 && isTRUE(sort)) {
+      stop("Cannot sort multiple observations, as ranks may differ. Set sort = FALSE.")
+    }
+
+    pred = lapply(allobs, function(obs) {
+      classify(obs, pdfuns = pdfs, cutoff = cutoff, sort = sort)
+    })
   }
 
-  pred = lapply(pdfs, function(pdf) {
-    res_lst = lapply(obs, function(obs_vec) {
-      classify(obs_vec, pdf, cutoff = model$cutoff, sort = sort)
-    })
 
-    do.call(rbind, res_lst)
-  })
+  pred = do.call(rbind, pred)
+
+  if (is.null(pred)) {
+    return (NULL)
+  }
+
+  if (is.null(metadata)) {
+    metadata = pedsMetadata(object$peds)
+  }
 
 
   if (normalize) {
-    pred = lapply(pred, function(mat) {
-      t(apply(mat, 1, normalizeLikelihoods))
+    pred = t(apply(pred, 1, normalizeLikelihoods))
+
+
+    pred <- lapply(RESOLUTIONS, function(x) {
+      aggregateProbs(pred, metadata, x, collapseDistant)
     })
+    names(pred) <- RESOLUTIONS
+  } else {
+    pred = list(sex.eqclass = pred)
   }
 
-
   return (pred)
+}
+
+aggregateLookup <- function(pred, metadata, metadata.agg.column, collapseDistant) {
+  lookup = lookupClass(NULL, metadata.agg.column, "rel", metadata, collapseDistant)
+
+  if (isTRUE(collapseDistant)) {
+    lookup["distant"] = "distant"
+  }
+
+  agg.ids = lookup[colnames(pred)]
+
+  agg.ids
+}
+
+aggregateProbs <- function(pred, metadata, metadata.agg.column, collapseDistant = TRUE) {
+
+  agg.ids = aggregateLookup(pred, metadata, metadata.agg.column, collapseDistant)
+
+  t(rowsum(t(pred), group = agg.ids))
+}
+
+# Perhaps numerically unstable
+aggregateLogs <- function(pred, metadata, metadata.agg.column, collapseDistant = TRUE) {
+  agg.ids = aggregateLookup(pred, metadata, metadata.agg.column, collapseDistant)
+
+  t(log(rowsum(t(exp(pred)), group = agg.ids)))
 }
 
 # Helper function to retrieve each observation when multiple are inputted
@@ -38,3 +96,4 @@ get_inner_element <- function(x) {
     return(unlist(lapply(x, get_inner_element), recursive = FALSE))
   }
 }
+

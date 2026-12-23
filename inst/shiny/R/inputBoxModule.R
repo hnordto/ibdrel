@@ -35,24 +35,22 @@ helpWidget = function(id) {
 # Load data XX FIX LATER XX
 
 peds = ibdrel::ibdrel_unilineal$peds
-
 annotation <- sapply(peds, annotatePedigree)
-annotation.readable <- sapply(annotation, classTranslator, "eqclass.detailed")
-names(annotation) <- annotation.readable
-names(peds) <- annotation
 
-segmentData = ibdrel::ibdrel_unilineal$segments
-names(segmentData) <- annotation
-metadata = ibdrel::pedsMetadata(peds)
+peds.distant <- Filter(function(x) ibdrel:::pedDegree(x) > 7, peds)
 
-supported.features <- c("count", "total", "median", "longest", "shortest")
-input.types <- c("Segments" = "segments", "Summaries (not yet supported!)" = "summaries")
+#annotation.readable <- sapply(annotation, classTranslator, "sex.eqclass")
+#names(annotation) <- annotation.readable
+#names(peds) <- annotation
 
-featureSelection.default = list("eqclass.detailed" = c("count", "total", "length"),
-                                "eqclass" = c("count", "total", "length"),
-                                "kappa" = c("count", "total", "length"),
-                                "kinship" = c("count", "total", "length"),
-                                "degree" = c("count", "total", "length"))
+#segmentData = ibdrel::ibdrel_unilineal$segments
+#names(segmentData) <- annotation
+#metadata = ibdrel::pedsMetadata(peds)
+
+
+input.types <- c("Segments" = "segments", "Summaries" = "summaries")
+
+features.summaries <- c("count", "total")
 
 inputBoxUI <- function(id) {
 
@@ -200,6 +198,8 @@ inputBoxServer = function(id, data) {
 
     ns <- session$id
 
+    observe({ input_type = data[["inputType"]]})
+
     # Initialize model
     observe({
 
@@ -207,29 +207,42 @@ inputBoxServer = function(id, data) {
 
       cutoff = data[["cutoff"]]
       featureSelection = data[["featureSelection"]]
-      input_type = data[["inputType"]]
 
-      resolutions <- c("eqclass.detailed", "eqclass", "kappa", "kinship", "degree")
-      data[["resolutions"]] <- resolutions
+      #resolutions <- c("eqclass.detailed", "eqclass", "kappa", "kinship", "degree")
+      #data[["resolutions"]] <- c("eqclass.detailed", "eqclass", "kappa", "kinship", "degree")
 
-      data[["segments"]] = sapply(resolutions, function(x) {
-        aggregateSegments(segmentData, metadata, x, collapseDistant = data[["distant"]])
-      }, simplify = FALSE)
-
-      data[["metadata"]] = metadata
-      data[["peds"]] = peds
+      #data[["segments"]] = sapply(RESOLUTIONS, function(x) {
+      #  aggregateSegments(segmentData, metadata, x, collapseDistant = data[["distant"]])
+      #}, simplify = FALSE)
 
      # data[["features"]] <- lapply(data[["segments"]], function(x) {
     #    lapply(x, prepareFeatures, featureSel = featureSelection, cutoff = cutoff)
     #  })
 
-      if (input_type == "segments") {
-        features <- lapply(names(data[["segments"]]), function(nm) {
-          x <- data[["segments"]][[nm]]
-          lapply(x, prepareFeatures, featureSel = featureSelection.default[[nm]], cutoff = cutoff)
-        })
-        names(features) = names(data[["segments"]])
-        data[["features"]] <- features
+      model = fitModel(cutoff = cutoff, features = featureSelection)
+
+      #if (data[["inputType"]] == "segments") {
+      #  model = fitModel(cutoff = cutoff, features = featureSelection)
+      #} else if(data[["inputType"]] == "summaries") {
+      #  model = fitModel(cutoff = cutoff, features = c("count", "total"))
+      #}
+
+
+      data[["model"]] = model
+      data[["pdfs"]] <- model$pdfs
+      data[["peds"]] <- model$peds
+      data[["metadata"]] = model$metadata
+      data[["ct"]] = extractCountTotal(model, featureSel = c("count", "total"), collapseDistant = data[["distant"]])
+
+      data[["peds_all"]] = ibdrel_unilineal$peds.all
+      data[["peds_distant"]] = peds.distant
+     # if (input_type == "segments") {
+        #features <- lapply(names(data[["segments"]]), function(nm) {
+        #  x <- data[["segments"]][[nm]]
+        #  lapply(x, prepareFeatures, featureSel = featureSelection.default[[nm]], cutoff = cutoff)
+        #})
+        #names(features) = names(data[["segments"]])
+        #data[["features"]] <- features
 
 
 
@@ -237,28 +250,40 @@ inputBoxServer = function(id, data) {
         #    lapply(x, preparePdfs, featureSel = featureSelection, cutoff = cutoff)
         #  })
 
-        pdfs <- lapply(names(data[["segments"]]), function(nm) {
-          x <- data[["segments"]][[nm]]
-          lapply(x, preparePdfs, featureSel = featureSelection.default[[nm]], cutoff = cutoff)
-        })
-        names(pdfs) <- names(data[["segments"]])
-        data[["pdfs"]]  <- pdfs
-      } else if (input_type == "summaries") {
-        features <- lapply(data[["segments"]], function(x) {
-          lapply(x, prepareFeatures, featureSel = featureSelection, cutoff = cutoff)
-        })
 
-        pdfs <- lapply(data[["segments"]], function(x) {
-          lapply(x, preparePdfs, featureSel = featureSelection, cutoff = cutoff)
-        })
 
-      }
+
+
+        #pdfs <- lapply(names(data[["segments"]]), function(nm) {
+        #  x <- data[["segments"]][[nm]]
+        #  lapply(x, preparePdfs, featureSel = featureSelection.default[[nm]], cutoff = cutoff)
+        #})
+        #names(pdfs) <- names(data[["segments"]])
+        #data[["pdfs"]]  <- pdfs
+      #} else if (input_type == "summaries") {
+      #  features <- lapply(data[["segments"]], function(x) {
+      #    lapply(x, prepareFeatures, featureSel = featureSelection, cutoff = cutoff)
+       # })
+
+      #  pdfs <- lapply(data[["segments"]], function(x) {
+      #    lapply(x, preparePdfs, featureSel = featureSelection, cutoff = cutoff)
+       # })
+
+      #}
+
+      #segments.agg <- sapply(RESOLUTIONS, function(x) {
+      #  aggregateSegments(segmentData, metadata, x, collapseDistant = data[["distant"]])
+      #}, simplify = FALSE)
+      #features.ct <- lapply(segments.agg, function(x) {
+      #  lapply(x, prepareFeatures, featureSel = c("count", "total"), cutoff = cutoff)
+      #})
+      #data[["ct"]] <- features.ct
 
       # Features, only count+total for mdists
-      ct <- lapply(data[["segments"]], function(x) {
-        lapply(x, prepareFeatures, featureSel = c("count", "total"), cutoff = cutoff)
-      })
-      data[["ct"]] <- ct
+      #ct <- lapply(data[["segments"]], function(x) {
+      #  lapply(x, prepareFeatures, featureSel = c("count", "total"), cutoff = cutoff)
+      #})
+      #data[["ct"]] <- ct
 
     })
 
@@ -266,73 +291,97 @@ inputBoxServer = function(id, data) {
     observe({
       req(data[["selectedTab"]])
       data[["metadata"]]$class = data[["metadata"]][[data[["selectedTab"]]]]
-      data[["classes"]] = names(data[["segments"]][[data[["selectedTab"]]]])
+      #data[["classes"]] = names(data[["segments"]][[data[["selectedTab"]]]])
     })
 
 
     # Likelihood computation
     observe({
-      req(!is.null(segment_input()))
+      req(!is.null(data_input()))
+      req(!(data_input() == ""))
       req(data[["cutoff"]])
       req(data[["outlierThreshold"]])
-      req(data[["featureSelection"]])
 
       is_features <- data[["isFeatures"]]
       cutoff = data[["cutoff"]]
-      input_type = data[["inputType"]]
       outlierThreshold = data[["outlierThreshold"]]
-      selected_features = data[["featureSelection"]]
+      metadata = data[["metadata"]]
+      input_type = data[["inputType"]]
 
       if(input_type == "segments") {
-        obs = as.numeric(segment_input() |>
+        obs = as.numeric(data_input() |>
                            strsplit("\n") |>
                            unlist())
         obs = obs[obs >= cutoff]
         data[["obs"]] = obs
 
-        data[["likelihoods"]] = lapply(data[["pdfs"]], function(x) {
-          classify(data[["obs"]], x, obsType = input_type, cutoff = cutoff, sort = FALSE) #!!!
-        })
+        likelihoods = predict(data$model, newdata = obs, metadata = metadata, normalize = data[["normalize"]], sort = FALSE, collapseDistant = data[["distant"]])
 
-        data[["mdists"]] = lapply(data[["ct"]], function(x) {
-          l <- distance(data[["obs"]], x, cutoff = cutoff, featureSel = c("count", "total"),
-                        threshold = outlierThreshold, isFeatures = is_features)
-          sapply(l, `[[`, "dist")
-        })
+        # From matrix (standard format) to named vectors
 
-        data[["mdistthreshold"]] = lapply(data[["ct"]], function(x) {
-          l <- distance(data[["obs"]], x, cutoff = cutoff, featureSel = c("count", "total"),
-                        threshold = outlierThreshold, isFeatures = is_features)
-          sapply(l, `[[`, "threshold")
-        })
+
+        #data[["likelihoods"]] = lapply(data[["pdfs"]], function(x) {
+        #  classify(data[["obs"]], x, obsType = input_type, cutoff = cutoff, sort = FALSE) #!!!
+        #})
+
+
+
+        #data[["mdists"]] = lapply(data[["ct"]], function(x) {
+        #  l <- distance(data[["obs"]], x, cutoff = cutoff, featureSel = c("count", "total"),
+        #                threshold = outlierThreshold, isFeatures = is_features)
+        #  sapply(l, `[[`, "dist")
+        #})
+
+        #data[["mdistthreshold"]] = lapply(data[["ct"]], function(x) {
+        ##  l <- distance(data[["obs"]], x, cutoff = cutoff, featureSel = c("count", "total"),
+        #                threshold = outlierThreshold, isFeatures = is_features)
+        #  sapply(l, `[[`, "threshold")
+        #})
       } else if(input_type == "summaries") {
-        values <- lapply(selected_features, function(x) {
-          input[[x]]
-        })
+        obs = list(data_input())
 
-        req(all(!sapply(values, is.null)))
-        req(all(!is.na(values)))
+        req(all(!sapply(obs, is.null)))
+        req(all(!is.na(obs)))
+        req(!anyNA(obs,recursive = T))
 
-        summaries <- setNames(values, selected_features)
+        data[["obs"]] <- obs
 
-        data[["obs"]] <- summaries
 
-        data[["likelihoods"]] = lapply(data[["pdfs"]], function(x) {
-          classify(data[["obs"]], x, obsType = input_type, cutoff = cutoff, sort = FALSE) #!!!
-        })
+        likelihoods = predict(data$model, newdata = obs, metadata = metadata, sort = FALSE, collapseDistant = data[["distant"]],
+                              inputType = "summaries")
 
-        data[["mdists"]] = lapply(data[["ct"]], function(x) {
-          l <- distance(data[["obs"]], x, cutoff = cutoff, featureSel = c("count", "total"),
-                        threshold = outlierThreshold, isFeatures = is_features)
-          sapply(l, `[[`, "dist")
-        })
+        #data[["likelihoods"]] = lapply(data[["pdfs"]], function(x) {
+        #  classify(data[["obs"]], x, obsType = input_type, cutoff = cutoff, sort = FALSE) #!!!
+        #})
 
-        data[["mdistthreshold"]] = lapply(data[["ct"]], function(x) {
-          l <- distance(data[["obs"]], x, cutoff = cutoff, featureSel = c("count", "total"),
-                        threshold = outlierThreshold, isFeatures = is_features)
-          sapply(l, `[[`, "threshold")
-        })
+        #data[["mdists"]] = lapply(data[["ct"]], function(x) {
+        #  l <- distance(data[["obs"]], x, cutoff = cutoff, featureSel = c("count", "total"),
+        #                threshold = outlierThreshold, isFeatures = is_features)
+        #  sapply(l, `[[`, "dist")
+        #})
+
+        #data[["mdistthreshold"]] = lapply(data[["ct"]], function(x) {
+        #  l <- distance(data[["obs"]], x, cutoff = cutoff, featureSel = c("count", "total"),
+        #                threshold = outlierThreshold, isFeatures = is_features)
+        #  sapply(l, `[[`, "threshold")
+        #})
       }
+
+      data[["likelihoods"]] = lapply(likelihoods, function(x) {
+        lik = as.vector(x)
+        names(lik) <- colnames(x)
+        lik
+      })
+
+      outlier <- outlierAnalysis(data$model, obs, threshold = outlierThreshold, collapseDistant = data[["distant"]])
+
+      data[["mdists"]] = sapply(outlier, function(res) {
+        sapply(res[[1]], `[[`, "dist")
+      })
+
+      data[["mdistthreshold"]] = sapply(outlier, function(res) {
+        sapply(res[[1]], `[[`, "threshold")
+      })
 
 
     })
@@ -349,7 +398,10 @@ inputBoxServer = function(id, data) {
         ))
       } else if (input_type == "summaries") {
         showModal(modalDialog(
-          uiOutput(NS(id, "summaries_ui"))
+          uiOutput(NS(id, "summaries_ui")),
+          footer = tagList(
+            actionButton(NS(id, "save_input_summaries"), "Save")
+          )
         ))
       }
     })
@@ -373,7 +425,7 @@ inputBoxServer = function(id, data) {
       x = scan(input$segfile$datapath,
                what = numeric(),
                sep = ",")
-      segment_input(paste(x, collapse = "\n"))
+      data_input(paste(x, collapse = "\n"))
     })
 
     observeEvent(input$example, {
@@ -398,7 +450,7 @@ inputBoxServer = function(id, data) {
     })
     observeEvent(input$simulateButton, {
       ped = data[["peds"]][[input$simrel]]
-      simids = ibdrel::identifyLeaves(ped)
+      simids = ibdrel::specifyIndividuals(ped)
 
       segs = ibdsim2::ibdsim(ped, ids = simids, N = 1,
                              verbose = FALSE) |>
@@ -406,7 +458,7 @@ inputBoxServer = function(id, data) {
         ibdsim2::segmentStats(returnAll = TRUE, unit = "cm")
 
       lens = segs$allSegs |> round(digits = 4)
-      segment_input(paste(lens, collapse ="\n"))
+      data_input(paste(lens, collapse ="\n"))
 
       removeModal()
     })
@@ -448,9 +500,18 @@ inputBoxServer = function(id, data) {
 
 
     # Remember segment input
-    segment_input <- reactiveVal(NULL)
+
+    data_input <- reactiveVal(NULL)
+    observeEvent(data[["inputType"]], {
+      data_input(NULL)
+      data[["obs"]] <- NULL
+      data[["likelihoods"]] <- NULL
+      data[["selectedClass"]] <- NULL
+    })
+
+
     observeEvent(input$save_input_segments, {
-      segment_input(input$segmentInput)
+      data_input(input$segmentInput)
       removeModal()
     }, ignoreInit = TRUE)
 
@@ -465,34 +526,59 @@ inputBoxServer = function(id, data) {
         rows = 8,
         width = "100%",
         placeholder = "One segment per line, in cM",
-        value = segment_input()
+        value = data_input()
       )
     })
 
 
     # Summaries UI
 
+    observeEvent(input$save_input_summaries, {
+      inputs <- list(count = input$inputCount, total = input$inputTotal)
+      data_input(inputs)
+
+      removeModal()
+    }, ignoreInit = TRUE)
     output$summaries_ui <- renderUI({
       req(data[["featureSelection"]])
       req(data[["inputType"]])
 
       if (data[["inputType"]] != "summaries") return(NULL)
 
-      selected_features <- data[["featureSelection"]]
-
-      ui_list <- lapply(selected_features, function(feat) {
-        spec <- feature_specs[[feat]]
+      div(
+        numericInput(
+          inputId = NS(id, "inputCount"),
+          label = "Number of segments (count)",
+          value = data_input()$count,
+          min = 0,
+          step = 1,
+          width = "100%"
+        ),
 
         numericInput(
-          inputId = NS(id,paste0(feat)),
-          label = spec$label,
-          value = spec$value,
-          min = spec$min,
-          step = spec$step
+          inputId = NS(id, "inputTotal"),
+          label = "Total segment length (cM)",
+          value = data_input()$total,
+          min = 0,
+          width = "100%"
         )
-      })
+      )
 
-      tagList(ui_list)
+
+      #ui_list <- lapply(features.summaries, function(feat) {
+      #  spec <- feature_specs[[feat]]
+
+      #  numericInput(
+      #    inputId = NS(id,paste0(feat)),
+      #    label = spec$label,
+      #    value = spec$value,
+      #    min = spec$min,
+      #    step = spec$step,
+      #    width = "100%"
+      #  )
+      #})
+
+      #tagList(ui_list)
 
     })
 
@@ -532,20 +618,9 @@ feature_specs <- list(
     min = 0,
     step = 0.1
   ),
-  median = list(
-    label = "Median segment length (cM)",
-    value = NA,
-    min = 0,
-    step = 0.1
-  ),
+
   longest = list(
     label = "Longest segment length (cM)",
-    value = NA,
-    min = 0,
-    step = 0.1
-  ),
-  shortest = list(
-    label = "Shortest segment length (cM)",
     value = NA,
     min = 0,
     step = 0.1

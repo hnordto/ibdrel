@@ -9,3 +9,5 @@ output: html_fragment
 - __Free text__: Manually enter segment lengths into a text field, one segment length per line.
 - __File upload__: Upload a text file (`.txt`) with one segment length per line. 
 - __Simulate example__: Simulate an example for any pedigree relationship included by default in `IBDrel` using [`ibdsim2`](https://github.com/magnusdv/ibdsim2).
+
+The user can also input IBD summary statistics instead of individual segment lengths. To do so, click the `Settings` icon in the upper right corner, and select the `Summaries` input type. By default, the user must supply total IBD segment length and the number of segments.
