@@ -65,7 +65,7 @@ server <- function(input, output, session) {
 
   settings = reactiveValues(cutoff = 7,
                             inputType = "segments",
-                            featureSelection = c("count", "total"),
+                            featureSelection = c("count", "length"),
                             outlierThreshold = 0.95)
 
   # Settings
@@ -84,22 +84,31 @@ server <- function(input, output, session) {
         hr(),
         h5("Outlier detection"),
         numericInput("outlierThreshold", NULL,
-                     value = settings$outlierThreshold, min = 0, max = 1, step = 0.01),
+                     value = settings$outlierThreshold, min = 0, max = 1, step = 0.01,
+                     width = "auto"),
         hr(),
         h5("Feature selection"),
         pickerInput("featureSelection", NULL,
-                    choices = c("count", "total"),
-                    selected = c("count", "total"),
+                    choices = c("count", "total", "length"),
+                    selected = settings$featureSelection,
                     options = pickerOptions(
                       actionsBox = TRUE,
                       size = 10,
                       selectedTextFormat = "count > 3"
-                    ), multiple = TRUE)
+                    ), multiple = TRUE, width = "auto")
 
       ),
       easyClose = TRUE,
       footer = modalButton("Save and close")
     ))
+  })
+
+  observeEvent(input$inputType, {
+    if (input$inputType == "segments") {
+      settings$featureSelection = c("count", "length")
+    } else {
+      settings$featureSelection = c("count", "total")
+    }
   })
 
   observeEvent(input$cutoff, {settings$cutoff = input$cutoff})

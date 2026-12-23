@@ -6,6 +6,12 @@
 #' is estimated by kernel density estimation (KDE). Segments below the specified
 #' threshold (`cutoff`) are treated as no IBD.
 #'
+#' @param data IBD segment data as a list with the following elements:
+#'    * `segments`: A nested list where each outer element is a pedigree relationship and each
+#'    inner element is a vector of IBD segment lengths in cM for one instance of sharing. Typically returned by [ibdSimulations()] and [lengthIBD()].
+#'    * `peds`: A list of the pedigrees in `segments` on `pedtools::ped` format.
+#'
+#'
 #' @param data Nested list of training data.
 #'   A hierarchical list structured as:
 #'   \code{data[[class_level]][[class]] -> list of training instances},
@@ -37,45 +43,57 @@
 #' @export
 fitModel <- function(data = NULL,
                      features = "default",
-                     cutoff = 7,
-                     collapseDistant = TRUE) {
+                     cutoff = 7) {
+
   if (is.null(data)) {
-    data = loadData(collapseDistant = collapseDistant)
+    data = loadData()
+  } else {
+    data = loadData(data)
   }
 
+  metadata = data$metadata
+  peds = data$peds
+  segments = data$segments
+  names(peds) = sapply(peds, annotatePedigree)
+
+
   if (all(features == "default")) {
-    pdfs = lapply(names(data), function(nm) {
-      x <- data[[nm]]
-      lapply(x, preparePdfs, featureSel = featureSelection.default[[nm]],
-             cutoff = cutoff)
-    })
-    names(pdfs) <- names(data)
+    features = DEFAULT.FEATURES
+
+    pdfs = lapply(segments, preparePdfs, featureSel = features, cutoff = cutoff)
+
+
   } else {
     if (any(!(features %in% VALID.FEATURES))) {
       stop("Invalid feature(s). Must be one or multiple of ",
            paste(VALID.FEATURES, collapse = ", "))
     }
 
-    pdfs = lapply(data, function(x) {
-      lapply(x, preparePdfs,
-             featureSel = features,
-             cutoff = cutoff)
-    })
-
+    pdfs = lapply(segments, preparePdfs, featureSel = features, cutoff = cutoff)
   }
+
+  names(pdfs) <- names(segments)
 
   model = list(
     pdfs = pdfs,
     cutoff = cutoff,
-    features = features
+    features = features,
+    peds = peds,
+    segments = segments,
+    metadata = metadata
   )
+
+  class(model) <- "ibdrelModel"
 
   return (model)
 
 }
 
-featureSelection.default = list("eqclass.detailed" = c("count", "length", "total"),
-                                "eqclass" = c("count", "length", "total"),
-                                "kappa" = c("count", "length", "total"),
-                                "kinship" = c("count", "length", "total"),
-                                "degree" = c("count", "length", "total"))
+#'
+#' @export
+print.ibdrelModel <- function(x, ...) {
+  cat("<ibdrelModel>\n")
+  cat("Number of probability density functions (sex-aware pedigree relationships):", length(x$pdfs), "\n")
+  cat("Features:", x$features, " (default: ", DEFAULT.FEATURES, ")", "\n")
+  cat("Cutoff (cM):", x$cutoff, "\n")
+}

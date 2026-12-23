@@ -101,18 +101,6 @@ classBoxServer = function(id, data) {
   moduleServer(id, function(input, output, session) {
 
 
-    #observe({
-    #  updateSelectInput(session, "selectPedigree",
-    #                    choices = subset(data[["metadata"]], class == input$selectClass)[["rel"]])
-    #})
-
-    observe({
-      req(data[["selectedClass"]])
-      #peds = subset(data[["metadata"]], class == data[["selectedClass"]])[["rel"]]
-      #updatePickerInput(session, "selectPedigree", choices = peds)
-
-    })
-
     observeEvent(data[["selectedTab"]], {
       data[["selectedClass"]] = NULL
     })
@@ -121,9 +109,20 @@ classBoxServer = function(id, data) {
 
     peds <- reactive({ # Peds in selected class
       metadata <- data[["metadata"]]
-      peds_all <- data[["peds"]]
-      selected <- subset(metadata, class == data[["selectedClass"]])$rel
-      peds_all[selected]
+      peds_all <- data[["peds_all"]]
+
+      if (data[["selectedClass"]] == "distant") {
+        isDistant = TRUE
+      } else {
+        isDistant = FALSE
+        selected <- subset(metadata, class == data[["selectedClass"]])$rel
+      }
+      if (isTRUE(isDistant)) {
+        data[["peds_distant"]]
+      } else {
+        peds_all[selected]
+      }
+
     })
 
     output$classSummary <- renderUI({
@@ -282,42 +281,17 @@ relationshipTable <- function(data, selected.class) {
 
 jointDistPlot <- function(data, resolution, selected.class) {
 
-  segments = data[["ct"]][[resolution]][[selected.class]]
-
-  count = segments[["count"]]
-  total = segments[["total"]]
-
+  segments = data[["ct"]][[resolution]]
   obs = data[["obs"]]
 
-  if (!identical(obs, numeric(0))) {
-    obs.features = ibdrel::obsToFeatures(obs, data[["cutoff"]], c("count", "total"), data[["isFeatures"]])
+  if (!is.null(obs)) {
+    obs.features = obsToFeatures(obs, data[["cutoff"]], c("count", "total"), data[["isFeatures"]])
+    obs.features <- obs.features$obs
   } else {
     obs.features = NULL
   }
-  df = data.frame(count, total)
 
-  p <- ggplot2::ggplot(data = df, mapping = aes(x = count, y = total)) +
-    geom_jitter(alpha = .5) +
-    stat_ellipse(type = "norm", alpha = .75,
-                 level = data[["outlierThreshold"]]) + # Chisq when type = "norm"
-    labs(x = "Number of segments",
-         y = "Total IBD segment length (cM)") +
-    theme_bw()
-
-  if (!is.null(obs.features)) {
-    count.obs = obs.features$obs[["count"]]
-    total.obs = obs.features$obs[["total"]]
-
-    df.obs = data.frame(count = count.obs, total = total.obs)
-
-    p <- p +
-      geom_point(data = df.obs, mapping = aes(x = count, y = total),
-                  shape = 4, stroke = 2, size = 4, colour = "red2")
-  }
-
-  #p <- ggExtra::ggMarginal(p, type = "density")
-
-  return (p)
+  plotSegments(segments, selected.class, obs = obs.features, cutoff = data[["cutoff"]], preExt = T)
 
 }
 
@@ -325,7 +299,7 @@ jointDistPlot <- function(data, resolution, selected.class) {
 pedPlot <- function(ped) {
 
 
-  ped.leaves = ibdrel::identifyLeaves(ped)
+  ped.leaves = ibdrel::specifyIndividuals(ped)
   ped = ped |> pedtools::setSex(leaves, sex= 0)
   verb = verbalisr::verbalise(ped, ids = ped.leaves)[[1]]$rel
 

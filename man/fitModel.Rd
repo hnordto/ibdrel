@@ -4,7 +4,7 @@
 \alias{fitModel}
 \title{Fit a relationship classification model}
 \usage{
-fitModel(data = NULL, features = c("count", "total"), cutoff = 7)
+fitModel(data = NULL, features = "default", cutoff = 7)
 }
 \arguments{
 \item{data}{Nested list of training data.
