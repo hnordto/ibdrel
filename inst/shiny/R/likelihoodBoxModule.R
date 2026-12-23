@@ -106,7 +106,13 @@ likelihoodBoxServer = function(id, data) {
     })
 
     observe({
-      data[["normalize"]] = "normalize" %in% input$likelihoodTableSettings
+
+      if (data[["selectedTab"]] == "sex.eqclass") {
+        data[["normalize"]] = "normalize" %in% input$likelihoodTableSettings
+      } else {
+        data[["normalize"]] = TRUE
+      }
+
       data[["filter"]] = "filter" %in% input$likelihoodTableSettings
       data[["distant"]] = input$collapseDistant
     })

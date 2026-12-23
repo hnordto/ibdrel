@@ -15,8 +15,7 @@ topPred = function(pred, n = NULL) {
 
 
 
-#'
-#'@export
+
 sensitivity <- function(pred, true, k=1, distant_rels = NULL) {
   classes <- colnames(pred)
   true <- factor(true, levels = classes)
@@ -498,8 +497,8 @@ ibdkinship.loadSegments <- function(path) {
 
 rels.to.ibdrel <- data.frame(original = c("1cor", "1cousin", "2cor", "2cousin", "3cousin", "avuncular", "grand",
                                           "hsibling", "pach", "unrelated"),
-                             ibdrel = c("1*C1R", "1*C", "2*C1R", "2*C", "3*C", "A", "GP",
-                                        "hS", "P", "3*C1R"))
+                             ibdrel = c("1C1R", "1C", "2C1R", "2C", "3C", "A", "GP",
+                                        "H-S", "P", "3C1R"))
 
 ibdkinship.loadResults <- function(path) {
   files <- list.files(path, pattern = "_final_inference.txt$")

@@ -1,5 +1,4 @@
-#'
-#'@export
+
 prepareFeatures = function(lengthData, featureSel = c("count", "total"), cutoff = 0) {
   if (cutoff > 0) {
     lengthData = lapply(lengthData, function(v) v[v >= cutoff])
@@ -36,8 +35,7 @@ safe_lengths <- function(lst) {
 }
 
 
-#'
-#'@export
+
 preparePdfs = function(lengthData, featureSel = c("count", "total"), cutoff = 0, bw = "nrd0") {
   if (cutoff > 0) {
     lengthData = lapply(lengthData, function(v) v[v >= cutoff])
@@ -118,8 +116,6 @@ classProbs = function(obs, pdfuns) {
   logprobs
 }
 
-#'
-#'@export
 classify = function(obs, pdfuns, obsType = "segments", cutoff = 0, sort = TRUE) {
 
   if(obsType == "segments") {
@@ -147,8 +143,7 @@ classify = function(obs, pdfuns, obsType = "segments", cutoff = 0, sort = TRUE) 
   if(all(logprobs == "-Inf")) return (NULL) else return(logprobs)
 }
 
-#'
-#' @export
+
 normalizeLikelihoods = function(likelihoods) {
   exp(likelihoods - matrixStats::logSumExp(likelihoods))
 }
@@ -161,8 +156,7 @@ computeCovariance <- function(features) {
   cov(as.data.frame(features), use = "pairwise.complete.obs")
 }
 
-#'
-#'@export
+#' @export
 obsToFeatures <- function(obs, cutoff, featureSel, isFeatures = FALSE) {
 
   if (isFALSE(isFeatures)) {
@@ -211,8 +205,7 @@ computeMahalanobis <- function(features, obs, cutoff, featureSel, threshold, isF
 
 }
 
-#'
-#'@export
+
 distance <- function(obs, features, cutoff, featureSel, threshold, isFeatures) {
 
   #order.idx <- match(names(orderLst), names(features))
@@ -224,8 +217,6 @@ distance <- function(obs, features, cutoff, featureSel, threshold, isFeatures) {
   res
 }
 
-#'
-#'@export
 trueClasses <- function(testsegments,
                         metadata,
                         agg.level,

@@ -1,5 +1,4 @@
-#'
-#' @export
+
 anchor <- function(ped, ids = ibdrel:::specifyIndividuals(ped)) {
   # Only support relationships connected through one ancestral path
 
