@@ -13,14 +13,16 @@ knitr::opts_chunk$set(
 )
 ```
 
-# IBDrel
+# IBDrel <img src="man/figures/logo.png" align="right" height=140/>
 
 <!-- badges: start -->
 <!-- badges: end -->
 
 **IBDrel** is an R package and a Shiny application for predicting pairwise genetic relationships from genomic segments shared *identical by descent* (IBD).
 
-The IBDrel Shiny application is available online: [https://hnordto.shinyapps.io/IBDrel/]( https://hnordto.shinyapps.io/IBDrel/)
+The input to IBDrel are IBD segment lengths in centiMorgans (cM). 
+
+Online app (does not require installation): [https://hnordto.shinyapps.io/IBDrel/]( https://hnordto.shinyapps.io/IBDrel/)
 
 ## Installation
 
@@ -33,19 +35,64 @@ pak::pak("hnordto/ibdrel")
 
 ## Shiny application
 
-The **ibdrel** Shiny application can be run locally as follows:
+The IBDrel Shiny application is available online: [https://hnordto.shinyapps.io/IBDrel/]( https://hnordto.shinyapps.io/IBDrel/)
+
+If you are working with sensitive data, IBDrel can be run locally as follows after installation:
 
 ```{r eval = F}
 ibdrel::launchApp()
 ```
 
 
-## Example 1: Maternal second cousin sharing
+## Example 1: Segment input
+
+#### Using the web application
+
+In this example, we demonstrate the prediction of IBD segments simulated from a pair of maternal second cousins. We have the following 15 segments with total length 158.97 cM.
+
+
+<details>
+<summary>Copy and paste the following segment lengths into the `IBD data` box.</summary>
+
+
+```text
+24.48
+13.86
+8.99
+14.21 
+8.13
+1.77
+0.09
+1.84
+8.07
+14.7
+22.46
+2.9
+18.73
+7.09
+11.65
+```
+
+</details>
+
+```{r, echo = F, fight.height=6, fig.width=9, out.width = "75%"}
+knitr::include_graphics("man/figures/screenshot.png")
+```
+
+Predictions are reported in the `Relatedness` box.
+
+#### Using R
+
+We now consider the same example in R. Since the package is useful for analyses involving multiple IBD sharing profiles, we also include segments simulated from a pair of paternal second cousins. The data is stored in a list, where each element is a vector of segment lengths (each profile is one vector).
 
 ```{r}
 # IBD segments for a pair of maternal second cousins
-segments <- c(24.48, 13.86, 8.99, 14.21, 8.13, 1.77, 0.09, 1.84, 8.07, 14.7, 22.46, 2.9, 18.73, 7.09, 11.65)
+segments1 <- c(24.48, 13.86, 8.99, 14.21, 8.13, 1.77, 0.09, 1.84, 8.07, 14.7, 22.46, 2.9, 18.73, 7.09, 11.65)
+segments2 <- c(12.97,80.04,20.25,1.95,57.38,20.82,15.38,26.61,40.6,9.69,12.34)
+segments <- list(segments1, segments2)
 ```
+
+The default IBDrel model is loaded using the `fitModel()`, leaving the `data` argument empty. A cutoff of 7 cM is applied (segments below the threshold are treated as non-IBD) through the `cutoff` argument. By default, the model uses the number of segments and individual segment lengths as predictors. Prediction is carried out using the `predict()` function.
 
 ```{r}
 library(ibdrel)
@@ -57,12 +104,30 @@ model = fitModel(cutoff = 7)
 pred = predict(model, segments)
 ```
 
+IBDrel returns matrices where rows correspond to samples, columns correspond to relationships, and entries represent the estimated relationship probabilities. Predictions are carried out at five resolutions: `sex.eqclass` (sex-specific pedigrees), `rel.eqclass` (sex-ignored pedigrees), `kap` (kappa IBD coefficients), `kin` (kinship coefficients), and `deg` (relationship degrees).
+
 ```{r}
 pred
 ```
 
-```{r fig.height=6, fig.width=7, out.width = "75%"}
-plotPred(pred, "rel.eqclass")
+Results can be visualized with the `plotPred()` function.
+
+```{r predexample, fig.height=7, fig.width=6, out.width = "75%"}
+plotPred(pred, "sex.eqclass", c(1,2))
 ```
 
+## Example 2: IBD summary input
 
+There may be cases where individual segment lengths are unavailable to the user. It is possible to carry out prediction using summaries like the number of segments (`count`) and total IBD length (`total`). Note that this can yield other results than when using count and individual segment lengths. As an example, we again consider the maternal second cousin example. First, we specify that IBDrel should use count and total with the `features` argument in `fitModel()`. The input is a nested list with each inner element having names corresponding to the features in the model. Lastly, we need to specify `inputType = "summaries"` in `predict()`.
+
+```{r}
+model = fitModel(cutoff = 7, features = c("count", "total"))
+
+summary = list(list(total = 158.97, count = 15))
+
+pred = predict(model, summary, inputType = "summaries")
+
+pred$sex.eqclass
+```
+
+It is also possible to input summaries in the Shiny application.
