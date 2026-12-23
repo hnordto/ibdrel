@@ -73,7 +73,7 @@ Copy and paste the following segment lengths into the `IBD data` box.
 
 </details>
 
-<img src="man/figures/screenshot.png" alt="" width="75%" />
+<img src="man/figures/screenshot.png" alt="" width="100%" />
 
 Predictions are reported in the `Relatedness` box.
 
@@ -195,7 +195,7 @@ Results can be visualized with the `plotPred()` function.
 plotPred(pred, "sex.eqclass", c(1,2))
 ```
 
-<img src="man/figures/README-predexample-1.png" alt="" width="75%" />
+<img src="man/figures/README-predexample-1.png" alt="" width="100%" />
 
 ## Example 2: IBD summary input
 
