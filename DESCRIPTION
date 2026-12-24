@@ -32,7 +32,9 @@ Imports:
   matrixStats,
   stringr,
   gtExtras,
-  ggExtra
+  ggExtra,
+  ggtext,
+  tidyr
 Encoding: UTF-8
 Language: en-GB
 LazyData: true
